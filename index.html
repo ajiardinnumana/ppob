@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir PPOB - Toko Najma Komputer</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    header { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .container { max-width: 1160px; margin: 20px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    h2 { margin: 0 0 12px; font-size: 17px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; }
+    input, select, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+    button { cursor: pointer; font-weight: 600; border: none; background: #2563eb; color: #fff; margin-top: 12px; }
+    button.secondary { background: #0d9488; }
+    button.gray { background: #4b5563; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .summary-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 12px; font-size: 14px; }
+    .summary-line { display: flex; justify-content: space-between; margin: 4px 0; }
+    .total-line { font-weight: 700; font-size: 16px; border-top: 1px solid #cbd5e1; padding-top: 6px; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge.success { background: #dcfce7; color: #166534; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.failed { background: #fee2e2; color: #991b1b; }
+    .hidden { display: none; }
+    .notice { margin-top: 10px; font-size: 13px; padding: 10px; border-radius: 8px; background: #eff6ff; color: #1e40af; }
+    .error-box { background: #fef2f2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div style="font-size:18px;font-weight:700;">TOKO NAJMA KOMPUTER — KASIR PPOB</div>
+      <div style="font-size:12px;color:#cbd5e1;">Desa Numana, Kec. Wangi-Wangi Selatan, Kab. Wakatobi • WA: 085298875399</div>
+    </div>
+    <button id="btn-logout" class="gray hidden" style="width:auto;margin:0;padding:8px 14px;">Keluar</button>
+  </header>
+
+  <div class="container">
+    <!-- Panel Login Kasir -->
+    <div id="login-card" class="card" style="max-width:420px;margin:40px auto;">
+      <h2>Login Kasir Internal</h2>
+      <label for="login-pin">PIN Kasir</label>
+      <input id="login-pin" type="password" placeholder="Masukkan PIN kasir" />
+      <button id="btn-login">Masuk Kasir</button>
+      <div id="login-msg" class="notice error-box hidden"></div>
+    </div>
+
+    <!-- Dashboard Kasir -->
+    <div id="pos-dashboard" class="hidden">
+      <div class="grid">
+        <div>
+          <div class="card">
+            <h2>Form Transaksi PPOB</h2>
+
+            <label for="sel-category">Kategori Layanan</label>
+            <select id="sel-category">
+              <option value="pulsa_reguler">Pulsa Reguler Telkomsel</option>
+              <option value="paket_internet">Paket Internet Telkomsel</option>
+              <option value="paket_telepon">Paket Telepon Telkomsel</option>
+              <option value="token_pln">Token Listrik PLN (Prabayar)</option>
+              <option value="tagihan_pln">Tagihan Listrik PLN (Pascabayar)</option>
+              <option value="tagihan_indihome">Tagihan IndiHome</option>
+            </select>
+
+            <label for="sel-product">Produk / Nominal</label>
+            <select id="sel-product"></select>
+
+            <label id="lbl-target" for="inp-target">Nomor HP Telkomsel</label>
+            <input id="inp-target" type="text" placeholder="Contoh: 085298875399" />
+
+            <div id="inquiry-panel" class="hidden">
+              <button id="btn-inquiry" type="button" class="secondary">Cek Tagihan (Inquiry)</button>
+              <div id="inquiry-info" class="notice hidden"></div>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <label for="inp-admin-fee">Biaya Admin Toko (Rp)</label>
+                <input id="inp-admin-fee" type="number" min="0" step="100" />
+              </div>
+              <div>
+                <label for="inp-customer-label">Nama Pelanggan / Keterangan</label>
+                <input id="inp-customer-label" type="text" placeholder="Opsional" />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div>
+                <label for="sel-pay-method">Metode Bayar</label>
+                <select id="sel-pay-method">
+                  <option value="tunai">Tunai</option>
+                  <option value="transfer">Transfer</option>
+                  <option value="tempo">Tempo / Catat</option>
+                </select>
+              </div>
+              <div>
+                <label for="sel-pay-status">Status Pembayaran</label>
+                <select id="sel-pay-status">
+                  <option value="lunas">Lunas</option>
+                  <option value="belum_lunas">Belum Lunas</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="summary-box">
+              <div class="summary-line">
+                <span>Ref ID Transaksi</span>
+                <strong id="txt-ref-id">-</strong>
+              </div>
+              <div class="summary-line">
+                <span>Modal / Tagihan</span>
+                <span id="txt-base-cost">Rp 0</span>
+              </div>
+              <div class="summary-line">
+                <span>Biaya Admin Toko</span>
+                <span id="txt-admin-fee">Rp 0</span>
+              </div>
+              <div class="summary-line total-line">
+                <span>Total Bayar Pelanggan</span>
+                <span id="txt-total-pay">Rp 0</span>
+              </div>
+            </div>
+
+            <button id="btn-pay" type="button">Proses Pembayaran</button>
+            <div id="tx-status-msg" class="notice hidden"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>Struk Transaksi</h2>
+            <div id="receipt-container">
+              <p style="color:#6b7280;font-size:13px;">Belum ada transaksi yang dipilih atau diproses.</p>
+            </div>
+            <div class="row-2">
+              <button id="btn-print" type="button" class="gray">Cetak Struk</button>
+              <button id="btn-download-img" type="button" class="secondary">Simpan Gambar (PNG)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+          <h2 style="margin:0;">Riwayat Transaksi Terbaru</h2>
+          <button id="btn-refresh-history" type="button" class="gray" style="width:auto;margin:0;padding:8px 14px;">Muat Ulang</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Kategori</th>
+                <th>No. Tujuan / ID</th>
+                <th>SN / Token</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Struk</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="7">Memuat riwayat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/catalog.js"></script>
+  <script src="assets/js/ppob-tx.js"></script>
+  <script src="assets/js/receipt.js"></script>
+  <script>
+    (function () {
+      const cfg = window.PPOB_CONFIG;
+      const catApi = window.PPOBCatalog;
+      const txApi = window.PPOBTx;
+      const recApi = window.PPOBReceipt;
+
+      let currentInquiry = null;
+      let latestTransactions = [];
+
+      const el = {
+        loginCard: document.getElementById("login-card"),
+        loginPin: document.getElementById("login-pin"),
+        btnLogin: document.getElementById("btn-login"),
+        loginMsg: document.getElementById("login-msg"),
+        btnLogout: document.getElementById("btn-logout"),
+        dashboard: document.getElementById("pos-dashboard"),
+        selCategory: document.getElementById("sel-category"),
+        selProduct: document.getElementById("sel-product"),
+        lblTarget: document.getElementById("lbl-target"),
+        inpTarget: document.getElementById("inp-target"),
+        inquiryPanel: document.getElementById("inquiry-panel"),
+        btnInquiry: document.getElementById("btn-inquiry"),
+        inquiryInfo: document.getElementById("inquiry-info"),
+        inpAdminFee: document.getElementById("inp-admin-fee"),
+        inpCustomerLabel: document.getElementById("inp-customer-label"),
+        selPayMethod: document.getElementById("sel-pay-method"),
+        selPayStatus: document.getElementById("sel-pay-status"),
+        txtRefId: document.getElementById("txt-ref-id"),
+        txtBaseCost: document.getElementById("txt-base-cost"),
+        txtAdminFee: document.getElementById("txt-admin-fee"),
+        txtTotalPay: document.getElementById("txt-total-pay"),
+        btnPay: document.getElementById("btn-pay"),
+        txStatusMsg: document.getElementById("tx-status-msg"),
+        receiptContainer: document.getElementById("receipt-container"),
+        btnPrint: document.getElementById("btn-print"),
+        btnDownloadImg: document.getElementById("btn-download-img"),
+        btnRefreshHistory: document.getElementById("btn-refresh-history"),
+        historyTbody: document.getElementById("history-tbody")
+      };
+
+      function showMessage(targetEl, message, isError = false) {
+        targetEl.textContent = message;
+        targetEl.classList.remove("hidden");
+        targetEl.classList.toggle("error-box", isError);
+      }
+
+      function hideMessage(targetEl) {
+        targetEl.classList.add("hidden");
+        targetEl.textContent = "";
+      }
+
+      function updateTargetLabel(category) {
+        if (category === "token_pln" || category === "tagihan_pln") {
+          el.lblTarget.textContent = "ID Pelanggan / Nomor Meter PLN";
+          el.inpTarget.placeholder = "Contoh: 52123456789";
+        } else if (category === "tagihan_indihome") {
+          el.lblTarget.textContent = "Nomor Internet / IndiHome";
+          el.inpTarget.placeholder = "Contoh: 121234567890";
+        } else {
+          el.lblTarget.textContent = "Nomor HP Telkomsel";
+          el.inpTarget.placeholder = "Contoh: 085298875399";
+        }
+      }
+
+      function refreshSummary() {
+        const product = catApi.getProductById(el.selProduct.value);
+        const pricing = catApi.calculatePricing(product, currentInquiry, el.inpAdminFee.value);
+
+        el.inquiryPanel.classList.toggle("hidden", !pricing.isPostpaid);
+        el.txtRefId.textContent = txApi.ensureRefId();
+        el.txtBaseCost.textContent = catApi.formatRupiah(pricing.baseCost);
+        el.txtAdminFee.textContent = catApi.formatRupiah(pricing.adminFee);
+        el.txtTotalPay.textContent = catApi.formatRupiah(pricing.totalPay);
+      }
+
+      function populateProducts() {
+        const category = el.selCategory.value;
+        updateTargetLabel(category);
+        currentInquiry = null;
+        hideMessage(el.inquiryInfo);
+
+        const items = catApi.getProductsByCategory(category);
+        el.selProduct.innerHTML = items
+          .map((p) => {
+            const label =
+              p.product_type === "postpaid"
+                ? `${p.product_name} (Admin ${catApi.formatRupiah(p.markup_jual)})`
+                : `${p.product_name} — ${catApi.formatRupiah(Number(p.harga_modal) + Number(p.markup_jual))}`;
+            return `<option value="${p.id}">${label}</option>`;
+          })
+          .join("");
+
+        const first = catApi.getProductById(el.selProduct.value);
+        el.inpAdminFee.value = first ? Number(first.markup_jual || 0) : 0;
+        refreshSummary();
+      }
+
+      async function renderHistory() {
+        try {
+          latestTransactions = await txApi.fetchRecentTransactions(20);
+          if (!latestTransactions.length) {
+            el.historyTbody.innerHTML = `<tr><td colspan="7">Belum ada transaksi tercatat.</td></tr>`;
+            return;
+          }
+
+          el.historyTbody.innerHTML = latestTransactions
+            .map((trx, idx) => {
+              const tgl = new Date(trx.created_at).toLocaleString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit"
+              });
+              const st = String(trx.status_transaksi || "pending");
+              const badgeClass = st === "success" ? "success" : st === "failed" ? "failed" : "pending";
+              return `
+                <tr>
+                  <td>${tgl}</td>
+                  <td>${catApi.CATEGORY_LABELS[trx.category] || trx.category}</td>
+                  <td><strong>${trx.target_number}</strong></td>
+                  <td>${trx.sn_atau_token || "-"}</td>
+                  <td>${catApi.formatRupiah(trx.total_bayar)}</td>
+                  <td><span class="badge ${badgeClass}">${st.toUpperCase()}</span></td>
+                  <td><button type="button" class="gray" style="margin:0;padding:5px 10px;width:auto;" onclick="window.__openReceiptByIndex(${idx})">Lihat</button></td>
+                </tr>
+              `;
+            })
+            .join("");
+        } catch (err) {
+          el.historyTbody.innerHTML = `<tr><td colspan="7">${err.message}</td></tr>`;
+        }
+      }
+
+      window.__openReceiptByIndex = function (idx) {
+        const trx = latestTransactions[idx];
+        if (!trx) return;
+        const prod = catApi.getProductById(trx.product_id);
+        recApi.renderReceipt(el.receiptContainer, trx, prod);
+      };
+
+      el.btnLogin.addEventListener("click", async () => {
+        const pin = el.loginPin.value.trim();
+        if (pin !== cfg.defaultCashierPin) {
+          showMessage(el.loginMsg, "PIN kasir salah.", true);
+          return;
+        }
+        sessionStorage.setItem("najma_ppob_auth", "1");
+        hideMessage(el.loginMsg);
+        el.loginCard.classList.add("hidden");
+        el.dashboard.classList.remove("hidden");
+        el.btnLogout.classList.remove("hidden");
+        txApi.resetRefId();
+        await catApi.loadProducts();
+        populateProducts();
+        await renderHistory();
+      });
+
+      el.btnLogout.addEventListener("click", () => {
+        sessionStorage.removeItem("najma_ppob_auth");
+        el.dashboard.classList.add("hidden");
+        el.btnLogout.classList.add("hidden");
+        el.loginCard.classList.remove("hidden");
+        el.loginPin.value = "";
+      });
+
+      el.selCategory.addEventListener("change", populateProducts);
+
+      el.selProduct.addEventListener("change", () => {
+        currentInquiry = null;
+        hideMessage(el.inquiryInfo);
+        const prod = catApi.getProductById(el.selProduct.value);
+        el.inpAdminFee.value = prod ? Number(prod.markup_jual || 0) : 0;
+        refreshSummary();
+      });
+
+      el.inpAdminFee.addEventListener("input", refreshSummary);
+
+      el.btnInquiry.addEventListener("click", async () => {
+        const productId = el.selProduct.value;
+        const targetNumber = el.inpTarget.value.trim();
+        if (!targetNumber) {
+          showMessage(el.inquiryInfo, "Masukkan ID pelanggan / nomor tujuan terlebih dahulu.", true);
+          return;
+        }
+
+        el.btnInquiry.disabled = true;
+        el.btnInquiry.textContent = "Mengecek tagihan...";
+        try {
+          const res = await txApi.inquiryBill(productId, targetNumber);
+          currentInquiry = res;
+          if (res.customer_label && !el.inpCustomerLabel.value.trim()) {
+            el.inpCustomerLabel.value = res.customer_label;
+          }
+          showMessage(
+            el.inquiryInfo,
+            `Pelanggan: ${res.customer_label || "-"} | Periode: ${res.period || "-"} | Tagihan: ${catApi.formatRupiah(res.nominal_tagihan)} | Admin Provider: ${catApi.formatRupiah(res.admin_provider)}`
+          );
+          refreshSummary();
+        } catch (err) {
+          showMessage(el.inquiryInfo, err.message, true);
+        } finally {
+          el.btnInquiry.disabled = false;
+          el.btnInquiry.textContent = "Cek Tagihan (Inquiry)";
+        }
+      });
+
+      el.btnPay.addEventListener("click", async () => {
+        const product = catApi.getProductById(el.selProduct.value);
+        const targetNumber = el.inpTarget.value.trim();
+        if (!product || !targetNumber) {
+          showMessage(el.txStatusMsg, "Pilih produk dan masukkan nomor tujuan terlebih dahulu.", true);
+          return;
+        }
+
+        if (product.product_type === "postpaid" && !currentInquiry) {
+          showMessage(el.txStatusMsg, "Silakan klik Cek Tagihan (Inquiry) terlebih dahulu untuk produk pascabayar.", true);
+          return;
+        }
+
+        el.btnPay.disabled = true;
+        el.btnPay.textContent = "Memproses transaksi...";
+        hideMessage(el.txStatusMsg);
+
+        try {
+          const payload = {
+            ref_id: txApi.ensureRefId(),
+            product_id: product.id,
+            target_number: targetNumber,
+            customer_label:
+              el.inpCustomerLabel.value.trim() || currentInquiry?.customer_label || null,
+            nominal_tagihan: currentInquiry?.nominal_tagihan ?? product.harga_modal ?? 0,
+            biaya_admin_toko: Number(el.inpAdminFee.value || 0),
+            metode_bayar: el.selPayMethod.value,
+            status_bayar: el.selPayStatus.value
+          };
+
+          const result = await txApi.submitPayment(payload);
+          const trx = result.transaction;
+
+          if (trx) {
+            recApi.renderReceipt(el.receiptContainer, trx, product);
+            showMessage(
+              el.txStatusMsg,
+              `Transaksi ${trx.ref_id} selesai dengan status: ${String(trx.status_transaksi).toUpperCase()}${trx.sn_atau_token ? " | SN/Token: " + trx.sn_atau_token : ""}`
+            );
+          }
+
+          currentInquiry = null;
+          el.inpTarget.value = "";
+          el.inpCustomerLabel.value = "";
+          refreshSummary();
+          await renderHistory();
+        } catch (err) {
+          showMessage(el.txStatusMsg, err.message, true);
+        } finally {
+          el.btnPay.disabled = false;
+          el.btnPay.textContent = "Proses Pembayaran";
+        }
+      });
+
+      el.btnPrint.addEventListener("click", () => recApi.printReceipt());
+      el.btnDownloadImg.addEventListener("click", () => {
+        recApi.downloadReceiptImage(`struk-najma-${Date.now()}.png`);
+      });
+      el.btnRefreshHistory.addEventListener("click", renderHistory);
+
+      if (sessionStorage.getItem("najma_ppob_auth") === "1") {
+        el.loginCard.classList.add("hidden");
+        el.dashboard.classList.remove("hidden");
+        el.btnLogout.classList.remove("hidden");
+        txApi.resetRefId();
+        catApi.loadProducts().then(() => {
+          populateProducts();
+          renderHistory();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
